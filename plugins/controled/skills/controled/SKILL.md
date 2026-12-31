@@ -25,7 +25,7 @@ de supor.
 - `read_action` executa uma ação GET.
 - `write_action` executa as escritas comuns (POST, PUT, PATCH): criar, editar, pausar, ativar.
 - `risk_action` executa as ações marcadas com `risk`: exclusões, telas em lote, comandos ao player,
-  equipe e acessos, relatório agendado por e-mail, desvincular contrato e pedidos de publicação e de
+  leitura do serial de ativação, equipe e acessos, relatório agendado por e-mail, desvincular contrato e pedidos de publicação e de
   geração. É separada para a pessoa liberar as escritas comuns e continuar confirmando estas. Uma
   recusa a ação da outra e diz qual usar.
 
@@ -57,11 +57,14 @@ Regras da chamada:
 | Tirar, pausar ou trocar anúncio | `GET /contratos` (por `cliente_id` ou `tela_ref`), campanhas do anunciante, então pausar, editar a campanha ou desvincular o contrato (`references/conteudo.md`) |
 | Novo anunciante ou contrato | `POST /clientes`, `POST /contratos` |
 | Campanha | No Controled, campanha é a programação de mídias de um anunciante por faixas de datas, dias, horários e telas (`references/conteudo.md`) |
+| Tocar às 8h em ponto, em horários marcados | `forced` na faixa da campanha ou da programação institucional (`references/conteudo.md`) |
 | Layout com notícias, clima, relógio ou cotações | `references/layouts.md` |
 | Pôr um layout, relógio, clima, bolsa ou notícias na tela | `POST /itens-conteudo` cria o item e a campanha ou a programação institucional o leva à tela; moldura é `frame_layout_id` em `PATCH /telas/{id}` (`references/layouts.md`) |
 | Arte, vídeo ou peça para as telas | Criador de vídeo; para telas sem anunciante, a peça vai para a programação institucional (`references/conteudo.md`) |
 | Vídeo cortando no fim | O vídeo é maior que o slot: `POST /midias/{id}/ajuste-slot` |
 | Subir uma mídia | Três passos, o envio do arquivo é fora do conector (`references/conteudo.md`) |
+| Logo, foto ou clipe para criar layouts e vídeos; organizar em pastas | Elementos e pastas do Estúdio (`references/conteudo.md`) |
+| Serial para ativar uma tela nova | `POST /telas/{id}/serial` (`references/operacao.md`) |
 | Brilho, horário de ligar e desligar, rotação, cadastro da tela | `references/operacao.md` |
 | Catálogo de ofertas: produtos, preços, lojas, campos extras | `references/conteudo.md` |
 | Relatório mensal automático por e-mail | `PUT /relatorios/agendamentos/{id}`, com o uuid do anunciante em `params.id` |
@@ -123,8 +126,8 @@ Leitura não altera nada; escrita muda o que passa nas telas de clientes pagante
 ## O que o conector não faz
 
 - Faturamento, cobrança, preço, proposta comercial, visita técnica: ficam fora do Controled.
-- Ficam só no painel (controled.com.br): horário forçado de uma faixa, chaves de API e assinatura,
-  serial de ativação da tela, elementos e pastas do Estúdio.
+- Ficam só no painel (controled.com.br): chaves de API e assinatura, liberar uma tela que já tem player
+  para o serial dela voltar a valer, criar blocos e marcar favoritos no Estúdio.
 - Mandar os bytes de um arquivo pelo chat: o upload termina com um HTTP PUT fora do conector.
 - Exibições de mais de 12 meses atrás.
 
@@ -137,6 +140,6 @@ Leia só a que o pedido precisa:
 - `references/layouts.md`: modelo do layout (elementos, notícias, clima, relógio), regras de
   validação, um exemplo pronto e como pôr o layout na tela.
 - `references/conteudo.md`: anunciantes, contratos e slots, campanhas, programação institucional,
-  itens de layout e widget, mídias e upload, catálogo de ofertas, criador de vídeo.
-- `references/operacao.md`: estado das telas, comandos ao player, brilho e horário, diagnósticos,
+  horário forçado, itens de layout e widget, mídias e upload, Estúdio, catálogo de ofertas, criador de vídeo.
+- `references/operacao.md`: estado das telas, serial de ativação, comandos ao player, brilho e horário, diagnósticos,
   exibições e relatórios, audiência, equipe.

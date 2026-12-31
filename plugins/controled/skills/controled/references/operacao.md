@@ -26,6 +26,9 @@
   campos (nome, endereço, moldura, `blackout`, `horario_semana`, `timezone`) só tela por tela.
 - `POST /telas` cria; `DELETE /telas/{id}` exclui tela sem contratos. Vincular o player:
   `POST /telas/pareamentos` com o código do QR que o player mostra.
+- Serial de ativação: `POST /telas/{id}/serial` (risco) mostra o serial de uma tela sem player. Só funciona para quem
+  conectou o assistente e marcou essa permissão, com cargo 30 ou mais; chave de API não lê. O serial é uma credencial e fica no
+  histórico da conversa: mostre só a quem pediu e não repita em resumos. Numa tela que já tem player, o serial só volta a valer depois que alguém apaga o Hardware ID dela no painel.
 
 ## Tela parada ou com problema
 

@@ -1,6 +1,6 @@
 # Catálogo de ações do Controled
 
-Gerado do código da API; não edite à mão. São 130 ações. O id da ação é `MÉTODO /caminho`, igual ao que `search_actions` devolve.
+Gerado do código da API; não edite à mão. São 147 ações. O id da ação é `MÉTODO /caminho`, igual ao que `search_actions` devolve.
 Para o schema exato de params e body, chame `search_actions` com o id exato (ex.: `search_actions({query: "PUT /layouts/{id}", limit: 1})`).
 
 Legenda: `[escopo]`; **risco** = ação destrutiva ou privilegiada, a mesma marca `risk` do `search_actions` (confirmar antes): roda pelo `risk_action`, e as outras escritas pelo `write_action`; **Idempotency-Key** = a ação exige `idempotency_key`; **cargo N+** = pelo conector, só usuário com cargo de nível N ou mais (abaixo disso, 403 `insufficient_role`). Todo POST pede `idempotency_key`.
@@ -10,6 +10,7 @@ Legenda: `[escopo]`; **risco** = ação destrutiva ou privilegiada, a mesma marc
 - `GET /resumo` [telas:read]: Resumo da operação e da ocupação da rede. Ocupação e contratos a vencer exigem contratos:read; anunciantes sem campanha exige clientes:read. Sem o escopo, o bloco é null.
 - `GET /telas` [telas:read]: Lista telas.
 - `GET /telas/{id}` [telas:read]: Detalha uma tela.
+- `POST /telas/{id}/serial` [telas:write] **risco**: Mostra o serial de ativação de uma tela pendente a uma pessoa conectada. Pede também a permissão `telas:serial` e cargo de criar tela (nível ≥ 30); chave de API recebe 403 `serial_forbidden`. O serial é uma credencial: mostre só a quem pediu e não repita em resumos. Só tela sem player; numa tela já ativada,…
 - `GET /telas/{id}/slots` [telas:read]: Sequência de anunciantes e inserções institucionais da tela.
 - `PATCH /telas/lote` [telas:write] **risco**: Aplica os mesmos campos a até 100 telas. Valida todas as referências e regras antes de escrever. A escrita usa o rollback compensatório do painel; se o desfazer falhar, parte das alterações pode ter ficado aplicada.
 - `POST /telas` [telas:write]: Cria uma tela. O serial de ativação só é incluído para o OAuth do app Controled; a entrega é auditada.
@@ -56,11 +57,11 @@ Legenda: `[escopo]`; **risco** = ação destrutiva ou privilegiada, a mesma marc
 
 - `GET /campanhas` [campanhas:read] **cargo 30+**: Lista campanhas.
 - `GET /campanhas/{id}` [campanhas:read] **cargo 30+**: Detalha uma campanha.
-- `POST /campanhas` [campanhas:write]: Cria uma campanha. Com faixas, telas e mídias, pelas mesmas regras do editor do painel. Layout e widget entram como item: crie em `POST /itens-conteudo` e use o `id` em `item_midia_ids`. `avisos` diz quais telas não vão mostrar o que foi salvo.
-- `PUT /campanhas/{id}` [campanhas:write]: Substitui uma campanha. Troca todas as faixas; o anunciante não muda. Envie o `id` de cada faixa que veio do GET: é ele que mantém o horário forçado (`forced`) definido no painel, que a API não altera. `avisos` diz quais telas não vão mostrar o que foi salvo.
+- `POST /campanhas` [campanhas:write]: Cria uma campanha. Com faixas, telas e mídias, pelas mesmas regras do editor do painel. Layout e widget entram como item: crie em `POST /itens-conteudo` e use o `id` em `item_midia_ids`. `forced` numa faixa a faz tocar em horários marcados. `avisos` diz…
+- `PUT /campanhas/{id}` [campanhas:write]: Substitui uma campanha. Troca todas as faixas; o anunciante não muda. Envie o `id` de cada faixa que veio do GET. Horário forçado: `forced` marca ou muda, `forced: null` tira, e a faixa que não cita `forced` mantém o que tem. Deixar de fora uma faixa com…
 - `DELETE /campanhas/{id}` [campanhas:delete] **risco**: Exclui uma campanha.
-- `POST /campanhas/{id}/duplicar` [campanhas:write]: Duplica a campanha como "<nome> (cópia)".
-- `POST /campanhas/{id}/ativar` [campanhas:write]: Ativa a campanha.
+- `POST /campanhas/{id}/duplicar` [campanhas:write]: Duplica a campanha como "<nome> (cópia)". Copia também o horário forçado das faixas. `avisos` diz onde ele coincide com o da campanha original.
+- `POST /campanhas/{id}/ativar` [campanhas:write]: Ativa a campanha. `avisos` diz quais telas não vão mostrar a campanha e o que o horário forçado interrompe.
 - `POST /campanhas/{id}/pausar` [campanhas:write]: Pausa a campanha.
 - `POST /campanhas/{id}/aprovar` [campanhas:write]: Aprova a campanha (o aprovador registrado é o criador da chave). Aprova a versão que você revisou: envie o `updated_at` recebido em `GET /campanhas/{id}`. Se o anunciante salvou a campanha depois disso, a resposta é 409 `stale` e nada é aprovado. O campo é obrigatório.
 - `POST /campanhas/{id}/recusar` [campanhas:write]: Recusa a campanha com a observação que o anunciante vê.
@@ -68,12 +69,12 @@ Legenda: `[escopo]`; **risco** = ação destrutiva ou privilegiada, a mesma marc
 ## Programação institucional
 
 - `GET /programacao-institucional` [campanhas:read] **cargo 30+**: Lista as programações institucionais da organização.
-- `POST /programacao-institucional` [campanhas:write]: Cria uma programação institucional. Usa mídias da biblioteca institucional. Layout e widget entram como item da rede: crie em `POST /itens-conteudo` com `cliente_id` nulo e use o `id` em `item_midia_ids`. `avisos` diz quais telas não vão mostrar o que foi salvo.
+- `POST /programacao-institucional` [campanhas:write]: Cria uma programação institucional. Usa mídias da biblioteca institucional. Layout e widget entram como item da rede: crie em `POST /itens-conteudo` com `cliente_id` nulo e use o `id` em `item_midia_ids`. `forced` numa faixa a faz tocar em horários marcados. `avisos` diz…
 - `GET /programacao-institucional/{id}` [campanhas:read] **cargo 30+**: Detalha uma programação institucional. Traz faixas, telas e mídias.
-- `PUT /programacao-institucional/{id}` [campanhas:write]: Substitui a programação institucional inteira (todas as faixas). Envie o `id` de cada faixa que veio do GET: é ele que mantém o horário forçado (`forced`) definido no painel, que a API não altera. `avisos` diz quais telas não vão mostrar o que foi salvo.
+- `PUT /programacao-institucional/{id}` [campanhas:write]: Substitui a programação institucional inteira (todas as faixas). Envie o `id` de cada faixa que veio do GET. Horário forçado: `forced` marca ou muda, `forced: null` tira, e a faixa que não cita `forced` mantém o que tem. Deixar de fora uma faixa com horário forçado recusa a gravação inteira. `avisos`…
 - `DELETE /programacao-institucional/{id}` [campanhas:delete] **risco**: Exclui uma programação institucional.
-- `POST /programacao-institucional/{id}/duplicar` [campanhas:write]: Duplica a programação como "<nome> (cópia)".
-- `POST /programacao-institucional/{id}/ativar` [campanhas:write]: Ativa a programação institucional.
+- `POST /programacao-institucional/{id}/duplicar` [campanhas:write]: Duplica a programação como "<nome> (cópia)". Copia também o horário forçado das faixas. `avisos` diz onde ele coincide com o da programação original.
+- `POST /programacao-institucional/{id}/ativar` [campanhas:write]: Ativa a programação institucional. `avisos` diz quais telas não vão mostrar a programação e o que o horário forçado interrompe.
 - `POST /programacao-institucional/{id}/pausar` [campanhas:write]: Pausa a programação institucional.
 
 ## Mídias
@@ -126,6 +127,25 @@ Legenda: `[escopo]`; **risco** = ação destrutiva ou privilegiada, a mesma marc
 - `PATCH /catalogos/{id}/ofertas/{oferta}` [catalogos:write] **cargo 30+**: Altera preço, preço "de", fim, destaque, condição ou campos extras de uma oferta. O que não vier fica como está e `null` apaga. A condição (tipo, leve, pague, desconto da 2ª unidade, quantidade mínima, preço e rótulo do clube, parcelas, valor da parcela, texto) se mescla com a gravada; combinação que o tipo não…
 - `POST /catalogos/{id}/ofertas/{oferta}/encerrar` [catalogos:write] **cargo 30+**: Encerra uma oferta agora: sai das telas e fica no histórico.
 - `PUT /catalogos/{id}/lojas/{codigo}` [catalogos:write] **cargo 30+**: Cadastra, renomeia, desativa ou reativa uma loja pelo código. A loja nunca é apagada. O código é o que a coluna `loja` das ofertas usa.
+
+## Estúdio: elementos, pastas e projetos
+
+- `GET /estudio/elementos` [midias:read] **cargo 30+**: Lista os elementos do Estúdio: fotos, logos, fundos, clipes e blocos. Elemento é material de criação para layouts e vídeos; o que toca nas telas está em Mídias. Procure o logo de um anunciante com `cliente_id` e `categoria: "logo"`. Sem `cliente_id`, mostra o acervo da rede.
+- `POST /estudio/elementos` [midias:write]: Põe uma mídia que já existe nos Elementos do Estúdio. Usa o mesmo arquivo, sem copiar nem gastar cota. Repetir devolve o mesmo elemento. Arquivo novo entra por `POST /estudio/envios`.
+- `GET /estudio/elementos/{id}` [midias:read] **cargo 30+**: Detalha um elemento, com as camadas quando é um bloco.
+- `PATCH /estudio/elementos/{id}` [midias:write]: Retira um elemento da lista de escolha ou o restaura. Os layouts e vídeos que já o usam não mudam. Para retirar, mande a `versao` da sua leitura.
+- `DELETE /estudio/elementos/{id}` [midias:delete] **risco**: Exclui um elemento e o arquivo dele, se ninguém o usa. O que está em Mídias continua lá.
+- `POST /estudio/elementos/{id}/usar` [midias:write]: Prepara um elemento para um layout ou vídeo e devolve os ids das mídias. Diga em qual projeto: o elemento tem de ser do mesmo dono. Ponha o `id` devolvido no rascunho do layout (`PUT /layouts/{id}/rascunho`) ou no campo do vídeo (`PUT /videos/projetos/{id}`). Layout não aceita clipe nem bloco com item que…
+- `POST /estudio/elementos/{id}/publicar-em-midias` [midias:write]: Põe um elemento em Mídias. Daí em diante ele pode entrar numa campanha. Repetir devolve a mesma mídia. Bloco não vai para Mídias.
+- `POST /estudio/elementos/{id}/tentar-novamente` [midias:write]: Prepara de novo um clipe que falhou. Usa o arquivo já enviado, até três vezes.
+- `POST /estudio/envios` [midias:write]: Pede o endereço para enviar uma foto, logo ou clipe aos Elementos. Primeiro de três passos: peça o endereço, envie o arquivo por HTTP PUT com os `headers` devolvidos, fora do conector, e conclua em `POST /estudio/envios/{id}/concluir`. O endereço vale 2 horas; vencido, peça outro com uma…
+- `POST /estudio/envios/{id}/concluir` [midias:write]: Confere o arquivo enviado e cria o elemento. Foto fica pronta na hora. Clipe volta `em_preparo`: consulte `GET /estudio/elementos/{id}` até `pronto`. Só quem pediu o envio conclui.
+- `GET /estudio/pastas` [midias:read] **cargo 30+**: Lista as pastas do Estúdio de um acervo.
+- `POST /estudio/pastas` [midias:write]: Cria uma pasta no Estúdio. Nome que já existe na seção devolve a mesma pasta, com 200. Até 100 por seção.
+- `PATCH /estudio/pastas/{id}` [midias:write]: Renomeia uma pasta do Estúdio.
+- `DELETE /estudio/pastas/{id}` [midias:write] **risco**: Exclui uma pasta do Estúdio; o conteúdo dela continua no acervo.
+- `GET /estudio/projetos` [midias:read] **cargo 30+**: Lista os layouts ou vídeos do Estúdio, com a pasta de cada um. `tipo: "layout"` pede também `layouts:read`; `tipo: "video"`, `videos:read`. Para ler ou editar um projeto, use `/layouts` e `/videos/projetos`.
+- `POST /estudio/mover` [midias:write]: Põe um elemento, layout ou vídeo numa pasta do Estúdio, ou o tira dela. `layout` pede também `layouts:write`; `video`, `videos:write`. A pasta é do mesmo dono e da seção certa.
 
 ## Criador de vídeo
 

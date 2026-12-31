@@ -74,6 +74,26 @@ com áreas de playlist; o aviso `tela_sem_area` diz quantas telas não têm essa
 Para saber quais telas têm espaço sobrando: `get_network_summary` (ocupação) e `GET
 /telas/{id}/slots` por tela.
 
+## Horário forçado
+
+Uma faixa com `forced` toca só nos horários marcados, fora da rodada. Vale na campanha e na programação institucional:
+
+```json
+"forced": { "mode": "exact", "times": ["08:00", "12:00"] }
+```
+
+- `exact` corta o que está no ar em todas as telas da faixa; `after` espera a mídia atual terminar. Antes de gravar com
+  `exact`, diga à pessoa quantas telas são e espere o ok.
+- Os horários são `HH:MM`, na hora local de cada tela, nas datas e nos dias da semana da faixa. `all_day`, `start_time` e
+  `end_time` são ignorados.
+- No `PUT`, mande todas as faixas com o `id` que veio no `GET`. `forced` ausente mantém o horário que a faixa tem; `null` a devolve à
+  rodada. Mande `forced` só na faixa cujo horário vai mudar, com o `id` da última leitura: ele muda a cada gravação.
+- 409 `forced_block_conflict`: uma faixa com horário ficou de fora do pedido, ou alguém gravou o programa depois da sua
+  leitura. Nada foi gravado, e a mensagem diz qual faixa. Leia de novo. Para excluí-la, tire antes o horário com `forced: null`.
+- `avisos` conta o efeito: `tela_sem_horario_forcado` (o player ainda não toca horário forçado, e a faixa não aparece na tela),
+  `horario_forcado_coincide` (duas faixas no mesmo horário tocam uma depois da outra) e `horario_exato_interrompe`. Conte à pessoa.
+- Não vale em faixa de área da moldura.
+
 ## Itens de layout e widget
 
 Um layout publicado ou um widget (hora, clima, bolsa, notícias) entra na faixa como **item de conteúdo**, não como arquivo.
@@ -106,6 +126,24 @@ Um layout publicado ou um widget (hora, clima, bolsa, notícias) entra na faixa 
   `target_seconds` igual ao slot. Cria uma cópia acelerada (o original fica), que nasce
   `processing`; depois troque a mídia na campanha pela cópia.
 - `DELETE /midias/{id}` exclui.
+
+## Estúdio: elementos e pastas
+
+Elemento é material para criar layouts e vídeos: foto, logo, fundo, clipe ou bloco. Não toca na tela sozinho; o que toca está em Mídias.
+
+- `GET /estudio/elementos` procura por nome (`q`), `categoria` e `cliente_id`. Sem `cliente_id`, é o acervo da rede.
+- Mídia que já existe: `POST /estudio/elementos` com `midia_id` e `categoria`. Não copia o arquivo nem gasta cota.
+- Arquivo novo, em três passos: `POST /estudio/envios` devolve `upload_url` e `headers`; o arquivo vai por HTTP PUT, fora do
+  conector, em até 2 h; `POST /estudio/envios/{id}/concluir` cria o elemento. Clipe volta `em_preparo`: consulte
+  `GET /estudio/elementos/{id}` até `pronto`.
+- Usar num projeto: `POST /estudio/elementos/{id}/usar` com `layout_id` ou `projeto_id` devolve os ids das mídias. Ponha o id
+  no rascunho do layout ou no campo do vídeo. O elemento e o projeto têm de ser do mesmo dono.
+- Para tocar numa campanha: `POST /estudio/elementos/{id}/publicar-em-midias`.
+- `PATCH` com `retirado` tira da lista de escolha sem mexer em quem já usa. `DELETE` (risco) exclui; 409 `in_use` quando está em uso.
+- Pastas: `/estudio/pastas`, com `secao` `elementos` ou `projetos`. `POST /estudio/mover` põe um elemento, layout ou vídeo
+  numa pasta, ou o tira dela (`pasta_id: null`). Excluir a pasta não exclui o conteúdo.
+- `GET /estudio/projetos` com `tipo` `layout` ou `video` lista os projetos e a pasta de cada um. Pede também a permissão de ler
+  layouts ou vídeos.
 
 ## Catálogo de ofertas
 
