@@ -10,12 +10,20 @@
   `cidade`, `estado`, `cep`, `google_maps_url`), `slots`, `tempo_slot`, `width`, `height`,
   `horario_ligar` e `horario_desligar` (`HH:MM`), `horario_semana` (7 dias
   `[{"dow": 0-6, "closed", "on", "off"}]`, 0 = domingo), `blackout` (tela preta),
-  `offline_alerts_enabled`, `timezone`, `pos_x`, `pos_y`, `fullscreen`, `always_on_top`.
+  `offline_alerts_enabled`, `timezone`, `pos_x`, `pos_y`, `fullscreen`, `always_on_top`,
+  `rotation`, `institucional_a_cada` e `frame_layout_id`, a moldura (`references/layouts.md`;
+  `null` tira). Tela com o endereço
+  incompleto no cadastro recusa qualquer mudança e diz o que falta: peça esses dados à pessoa e
+  mande no mesmo PATCH.
+- `rotation` gira a tela inteira: 0, 90, 180 ou 270, e 90 ou 270 deixam a tela em pé. O player pode
+  reiniciar para girar, e `width` e `height` são os do painel já girado. `rotation_applied`, na
+  leitura, é o que o player já aplicou; diferente de `rotation`, a tela ainda não girou.
+- `institucional_a_cada` (1 a 50): depois de quantos anunciantes entra a programação institucional.
 - `PATCH /telas/lote` (risco): até 100 telas de uma vez. O corpo é `{"tela_refs": [...],
   "patch": {...}, "brilho": [...]}`: `patch` é obrigatório (`{}` quando só muda o brilho) e aceita
   só `slots`, `tempo_slot`, `width`, `height`, `horario_ligar`, `horario_desligar`, `pos_x`,
   `pos_y`, `fullscreen` e `always_on_top`; `brilho`, opcional, fica fora do `patch`. Os outros
-  campos (nome, endereço, `blackout`, `horario_semana`, `timezone`) só tela por tela.
+  campos (nome, endereço, moldura, `blackout`, `horario_semana`, `timezone`) só tela por tela.
 - `POST /telas` cria; `DELETE /telas/{id}` exclui tela sem contratos. Vincular o player:
   `POST /telas/pareamentos` com o código do QR que o player mostra.
 
@@ -29,7 +37,7 @@
    `POST /telas/{id}/comandos` com `command`:
    - `SCREENSHOT_CAPTURE`: tira um print agora (o link sai em `GET /comandos/{id}`).
    - `PLAYLIST_RELOAD`: recarrega a programação.
-   - `CACHE_CLEAR_AND_RESYNC`: apaga o cache e baixa as mídias de novo.
+   - `CACHE_CLEAR_AND_RESYNC`: apaga o cache e busca as mídias de novo.
    - `WINDOW_RESTART`: reinicia a janela do player.
    - `MACHINE_REBOOT`: reinicia o computador da tela; exige também o escopo `comandos:reboot`.
    Responde 202; para tela offline o comando fica `pending`, com aviso.
@@ -51,6 +59,11 @@ de uma pessoa.
 
 ## Exibições e relatórios
 
+- `GET /relatorios/exibicoes?mes=AAAA-MM`: total do mês, do atual até 12 meses atrás, com os mesmos
+  números de "Exibições por tela" do painel. Comece por `agrupar=tela` ou `agrupar=anunciante`;
+  `agrupar=dia` abre por dia e pede uma `tela` ou um `cliente_id`. `total_exibicoes` é o do filtro
+  inteiro, mesmo com várias páginas. Não conta a programação institucional. `sem_historico` quer
+  dizer que não há registro daquele mês, não que nada passou.
 - `GET /telas/{id}/exibicoes` com `desde` e `ate` (data e hora ISO, ex.
   `2026-11-20T00:00:00-03:00`): exibições recentes de uma tela, janela de até 31 dias e só dentro
   da retenção do log bruto. Para "quantas vezes o anúncio X passou ontem": ache as telas do
@@ -90,4 +103,5 @@ de uma pessoa.
 - Painel do anunciante: `POST`/`PATCH /clientes/{id}/acesso` (cria o acesso ou troca o e-mail),
   `GET`/`POST /clientes/{id}/membros`, `DELETE /clientes/{id}/membros/{membro}`,
   `POST /clientes/{id}/membros/{membro}/reenviar-convite`. Convites mandam e-mail: confirme o
-  endereço antes.
+  endereço antes. Trocar o e-mail encerra o acesso atual: a pessoa só volta a entrar com o código
+  mandado para o novo endereço.

@@ -1,4 +1,4 @@
-# Conteúdo: anunciantes, contratos, campanhas, institucional, mídias e vídeo
+# Conteúdo: anunciantes, contratos, campanhas, institucional, mídias, ofertas e vídeo
 
 ## Como o conteúdo chega à tela
 
@@ -53,21 +53,39 @@ Campanha = programação de um anunciante. Corpo do `POST /campanhas`:
   `end_time` (`HH:MM`).
 - As telas precisam ter contrato com o anunciante, e as mídias precisam ser dele (`GET
   /midias?cliente_id=`). Leia os dois antes de montar.
+- `item_midia_ids` aceita também itens de layout e widget (seção abaixo). Na leitura, cada item da faixa traz `tipo` e `layout_id`.
+- A resposta de criar e substituir traz `avisos`: telas que não vão mostrar o que foi salvo. A gravação foi feita; conte ao usuário.
 - `PUT /campanhas/{id}` substitui todas as faixas (o anunciante não muda): leia a campanha,
-  altere e mande inteira.
+  altere e mande inteira. Em cada faixa, `tela_ids` da leitura vai em `target_tela_ids`, e o
+  `midia_id` de cada item em `item_midia_ids`. Vale igual para a programação institucional.
 - Estado: `ativar`, `pausar`, `duplicar`, `DELETE`. Campanha criada pelo anunciante no painel
-  dele espera aprovação: `aprovar`, ou `recusar` com `rejection_reason` (o anunciante vê o texto).
+  dele espera aprovação: `aprovar` com o `updated_at` da campanha que você leu e mostrou à pessoa
+  (409 `stale` = o anunciante mudou depois: leia e mostre de novo), ou `recusar` com
+  `rejection_reason` (o anunciante vê o texto).
 
 ## Programação institucional
 
 Conteúdo da própria empresa (avisos, datas comemorativas, autopromoção) que entra nos slots sem
 anunciante. Mesmo formato de `blocks` da campanha, sem `cliente_id`, usando mídias da biblioteca
 institucional. `layout_area` (`playlist_1`/`playlist_2`) só importa quando a tela usa um layout
-com áreas de playlist. Ações: `GET`, `POST`, `PUT` (inteira), `ativar`, `pausar`, `duplicar`,
+com áreas de playlist; o aviso `tela_sem_area` diz quantas telas não têm essa área. Ações: `GET`, `POST`, `PUT` (inteira), `ativar`, `pausar`, `duplicar`,
 `DELETE` em `/programacao-institucional`.
 
 Para saber quais telas têm espaço sobrando: `get_network_summary` (ocupação) e `GET
 /telas/{id}/slots` por tela.
+
+## Itens de layout e widget
+
+Um layout publicado ou um widget (hora, clima, bolsa, notícias) entra na faixa como **item de conteúdo**, não como arquivo.
+
+- `POST /itens-conteudo` com `nome`, `cliente_id` (uuid do anunciante, ou `null` para a rede) e `tipo`: `layout` (com `layout_id`),
+  `relogio`, `clima`, `bolsa`, `combinado` (os três juntos) ou `noticias` (com `feed_url`, o endereço do RSS). `duracao_segundos`, de
+  3 a 300, só em widget da rede.
+- O `id` devolvido vai em `item_midia_ids`: item de anunciante na campanha dele, item da rede na programação institucional. Sozinho, o
+  item não aparece em tela nenhuma.
+- Item criado não se edita: para mudar o tempo ou o feed, crie outro, troque na faixa e exclua o antigo.
+- `GET /itens-conteudo` lista (filtros `tipo`, `layout_id`, `cliente_id`, que aceita `rede`). Antes de criar, veja se já existe um igual.
+- `DELETE /itens-conteudo/{id}` tira o item de todas as programações e o exclui; o layout continua existindo.
 
 ## Mídias
 
@@ -77,8 +95,8 @@ Para saber quais telas têm espaço sobrando: `get_network_summary` (ocupação)
      `image/webp`, `video/mp4`, `video/quicktime`, `video/webm`) e `size` em bytes (até 500 MB).
      Devolve `upload_url`, `storage_key` e `headers`.
   2. O arquivo vai para `upload_url` por HTTP PUT, com exatamente aqueles `headers`, em até 2 h.
-     Esse passo acontece fora do conector: no chat, sem acesso ao arquivo nem a um terminal, o
-     caminho é o usuário subir pelo painel. Num ambiente com terminal, um `curl -X PUT` resolve.
+     Esse passo acontece fora do conector: se você não tem como enviar o arquivo por HTTP, o
+     caminho é o usuário subir pelo painel.
   3. `POST /midias` com `storage_key`, `cliente_id`, `filename` e, se souber, `tela_id`,
      `duracao_segundos`, `width`, `height`. O tipo é conferido pelo conteúdo do arquivo (422
      `invalid_media_content` se não bater). Vídeo nasce `processing`: consulte `GET /midias/{id}`
@@ -89,23 +107,55 @@ Para saber quais telas têm espaço sobrando: `get_network_summary` (ocupação)
   `processing`; depois troque a mídia na campanha pela cópia.
 - `DELETE /midias/{id}` exclui.
 
+## Catálogo de ofertas
+
+O catálogo guarda produtos, preços, ofertas e lojas. Um layout com fonte de catálogo mostra as
+ofertas vigentes na tela e as tira sozinho quando vencem.
+
+1. `GET /catalogos`: veja antes se já existe um para a rede ou para o anunciante.
+2. `POST /catalogos` com `nome`, `ramo` e `cliente_id` (`null` = da rede). O ramo traz os campos
+   extras e as casas decimais; mande `campos` só para trocar os do ramo (`[]` = nenhum).
+   403 `catalog_terms_required`: uma pessoa precisa aceitar o termo do catálogo ao conectar o
+   assistente. Passe a mensagem ao usuário; tentar de novo não resolve.
+3. `POST /catalogos/{id}/produtos/importar` com `itens`. Mande antes com `?simular=1` e mostre o
+   resumo. Produto que não vier continua no catálogo; `ativo: false` desativa.
+4. Ofertas: `POST /catalogos/{id}/ofertas/importar` **troca a lista vigente inteira**, e a oferta
+   que não vier deixa de valer. Para uma só, `POST /catalogos/{id}/ofertas`; para mudar ou
+   encerrar, `PATCH /catalogos/{id}/ofertas/{oferta}` e `.../encerrar`.
+5. Preço por loja: `PUT /catalogos/{id}/lojas/{codigo}` cadastra a loja e
+   `PUT /telas/{id}/catalogos/{catalogo}` liga a tela a ela.
+6. Na tela: layout com `catalog` (`references/layouts.md`), depois publicação e item de conteúdo.
+
+- Campo extra: `PUT /catalogos/{id}/campos/{chave}` inclui ou altera um, sem mexer nos outros. Tipo
+  e escopo não mudam depois. O valor de cada produto vai em `extra`, na importação. Remover o campo
+  (`DELETE`) tira o valor do layout na hora.
+- `DELETE /catalogos/{id}` (risco) apaga produtos, ofertas e histórico, sem volta: confirme pelo
+  nome do catálogo. 409 `catalog_in_use` lista os layouts que o usam.
+- Preço, condição e aviso legal são de quem anuncia: use os que a pessoa deu, nunca invente.
+
 ## Criador de vídeo (arte e vídeo a partir de modelo)
 
 É o caminho quando o usuário pede "uma arte", "um vídeo", "uma peça" para as telas. O vídeo sai
 na resolução e na duração do slot da tela escolhida e cai na biblioteca de mídias.
 
-1. `GET /videos/modelos`: modelos (`aviso`, `oferta`, `livre`, `canvas`) e os campos de cada um.
+1. `GET /videos/modelos`: modelos (`aviso`, `oferta`, `livre`, `canvas`, `html`) e os campos de cada um.
    `livre` e `canvas` trazem `document_schema` (JSON Schema do roteiro ou do canvas). `livre`
-   só aparece quando está liberado para a organização.
+   só aparece quando está liberado para a organização. `html` é vídeo escrito em HTML e CSS com
+   animação, sem script nem rede: `reference` traz as regras; arquivos entram pelo nome, ligados
+   em `campos.elementos`. HTML recusado volta em `html_erros` no projeto salvo.
 2. `POST /videos/projetos` com `cliente_id` (uuid do anunciante, ou `"institucional"` para peça
    da empresa), `template_id`, `tela` (tela_code ou uuid; a tela precisa ter resolução e
    `tempo_slot`) e `campos` (textos; imagens e vídeos são ids de mídias do dono). Salva como
    rascunho e não gasta crédito; erro de campo volta em `details`. `PUT /videos/projetos/{id}`
-   edita.
+   edita; mande o `updated_at` que você leu e, se voltar 409 `stale`, alguém salvou antes: leia
+   de novo e reenvie.
 3. `GET /videos/saldo`: saldo e custo de um vídeo. Mostre ao usuário e peça o ok.
-4. `POST /videos/projetos/{id}/gerar` (risco, gasta créditos, `idempotency_key` obrigatório)
-   responde 202 com a geração na fila. A mesma chave devolve sempre a mesma geração; projeto que
-   já tem geração na fila não cobra de novo. 402 `insufficient_credits` sem saldo.
+4. `POST /videos/projetos/{id}/pedido-geracao` (risco, `idempotency_key` obrigatório) com o
+   `updated_at` do projeto responde 202 com um pedido e o `confirmar_url`. Nada é cobrado aqui:
+   mande o link ao usuário, que vê custo e saldo no painel e confirma. Os créditos saem na
+   confirmação. 402 `insufficient_credits` sem saldo. O pedido vale 30 minutos; acompanhe em
+   `GET /pedidos/{id}` e, `concluido`, `resultado` traz a geração. O antigo
+   `POST /videos/projetos/{id}/gerar` responde 409 `confirmation_required`.
 5. `GET /videos/geracoes/{id}` até ficar pronta: traz `midia_id`. Cancelar só na fila
    (`POST /videos/geracoes/{id}/cancelar`).
 6. Coloque o vídeo no ar: campanha do anunciante, ou programação institucional para peça da
@@ -113,7 +163,7 @@ na resolução e na duração do slot da tela escolhida e cai na biblioteca de m
 
 Exemplo, "arte de natal para as telas sem anunciante": veja as telas com slots livres, crie o
 projeto com `cliente_id: "institucional"`, modelo `aviso` ou `canvas`, mostre saldo e custo e
-peça o ok para gerar. São duas decisões: gastar o crédito e pôr no ar. Proponha junto as telas e
+peça o ok para pedir a geração (quem confirma no painel é ele). São duas decisões: gastar o crédito e pôr no ar. Proponha junto as telas e
 o período (de dezembro até o Natal) e só crie a programação institucional, que nasce ativa,
 depois do ok para a veiculação. Sem esse ok, não crie a programação: o vídeo fica na biblioteca
 e você diz como pôr no ar depois.

@@ -13,25 +13,9 @@ O plugin junta duas peças:
   você não cita o Controled, a achar a ação certa e a confirmar com você antes de qualquer
   alteração que apague dados, mande comando a uma tela ou gaste créditos.
 
-## Instalar
-
-- **Claude.ai, app do Claude e Cowork**: em Personalizar › Plugins › Adicionar › Adicionar
-  marketplace, informe `igorviapaineis/controled-claude-plugin` e instale o plugin Controled.
-- **Claude Code**, dentro da sessão:
-
-  ```
-  /plugin marketplace add igorviapaineis/controled-claude-plugin
-  /plugin install controled@controled
-  ```
-
-  Ou no terminal: `claude plugin install controled --marketplace igorviapaineis/controled-claude-plugin`.
-
-- **Arquivo do plugin**: compacte a pasta `plugins/controled` do repositório e envie em
-  Personalizar › Plugins › Adicionar › Fazer upload de plugin.
-
 ## Como usar
 
-1. Com o plugin instalado, conecte o conector do Controled pela aba de conectores do plugin.
+1. Conecte o conector do Controled pela aba de conectores do plugin.
 2. Entre com a sua conta do Controled. A conexão exige ser membro ativo do painel de uma
    organização ativa, com autenticação em dois fatores, e o interruptor "Conectores de IA" ligado em
    Perfil, no painel do Controled; ligar o interruptor é de um administrador com cargo de nível
@@ -40,9 +24,11 @@ O plugin junta duas peças:
    - "quais telas estão offline agora?"
    - "cria um layout com uma faixa de clima embaixo e notícias no resto"
    - "faz uma arte de natal pras telas sem anunciante"
+   - "põe esse layout na programação das telas do shopping"
    - "o vídeo do cliente está cortando no final, dá pra arrumar?"
 
-Colocar um layout numa tela e enviar o arquivo de uma mídia são feitos no painel do Controled.
+O Claude também põe o layout na campanha, na programação institucional ou como moldura da tela. Publicar um
+layout e gerar um vídeo sempre esperam a sua confirmação no painel, e o arquivo de uma mídia é enviado por lá.
 
 ## Dados
 
