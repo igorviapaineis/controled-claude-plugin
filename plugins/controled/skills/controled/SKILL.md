@@ -67,7 +67,7 @@ Regras da chamada:
 | Serial para ativar uma tela nova | `POST /telas/{id}/serial` (`references/operacao.md`) |
 | Brilho, horário de ligar e desligar, rotação, cadastro da tela | `references/operacao.md` |
 | Catálogo de ofertas: produtos, preços, lojas, campos extras | `references/conteudo.md` |
-| Relatório mensal automático por e-mail | `PUT /relatorios/agendamentos/{id}`, com o uuid do anunciante em `params.id` |
+| Relatório mensal automático por e-mail | `PUT /relatorios/agendamentos/{id}`, com o uuid do anunciante no campo `id` de `params` |
 | Audiência, contagem da câmera, fator de ocupação | `references/operacao.md` |
 | Equipe, convite, acesso do anunciante ao painel | `references/operacao.md` |
 
@@ -93,7 +93,7 @@ Leitura não altera nada; escrita muda o que passa nas telas de clientes pagante
    pedida.
 3. Use a prévia quando existir: `POST /contratos/{id}/desvincular` sem `confirmar` devolve só o
    impacto (campanhas e mídias que somem). Mostre a prévia e só depois chame com
-   `confirmar=true`.
+   `confirmar: true`.
 4. Antes de gerar vídeo, leia `GET /videos/saldo` e diga o custo.
 5. Depois da escrita, leia de volta (o GET correspondente) e confirme o resultado ao usuário.
 
@@ -104,21 +104,21 @@ Leitura não altera nada; escrita muda o que passa nas telas de clientes pagante
 - 403 `catalog_terms_required`: criar catálogo de ofertas pede um termo que só uma pessoa aceita,
   ao conectar o assistente ou ao criar a chave. Passe ao usuário o que a mensagem diz e não tente
   de novo: a recusa só muda depois que ele aceitar. O catálogo também pode ser criado no painel.
-- 403 `insufficient_role`: o cargo do usuário no Controled não permite. Pelo conector, parte das
-  ações pede cargo mínimo, marcado `cargo N+` em `references/catalogo.md`. Exemplos: abrir e
+- 403 `insufficient_role`: o nível de acesso do usuário no Controled (Cargos, no painel) não permite. Pelo
+  conector, parte das ações pede um nível mínimo, marcado **nível N+** em `references/catalogo.md`. Exemplos: abrir e
   resolver diagnóstico, enviar contagem, registrar fator de ocupação e validar a contagem pedem 50
   (admin da organização); ler campanhas, mídias e comandos, usar o criador de vídeo e agendar
-  relatório pedem 30. Outras conferem o cargo na própria ação, sem marca no catálogo: listar os
+  relatório pedem 30. Outras conferem o nível na própria ação, sem marca no catálogo: listar os
   arquivos de configuração da tela pede 50 e excluir um deles 40; editar uma tela pede 30 e
-  excluí-la 40; reiniciar a máquina pede 40, e os demais comandos ao player pedem a permissão do
-  cargo para editar telas. Parte dessas recusas volta como 422 com a regra no detalhe, não como
-  403. Diga qual ação foi negada e o cargo exigido, e que um administrador com cargo suficiente
-  pode fazê-la. `GET /eu` mostra o cargo de quem conectou; confira antes de propor essas ações.
+  excluí-la 40; reiniciar a máquina pede 40, e os demais comandos ao player pedem a permissão de
+  editar telas. Parte dessas recusas volta como 422 com a regra no detalhe, não como
+  403. Diga qual ação foi negada e o nível exigido, e que um administrador com nível suficiente
+  pode fazê-la. `GET /eu` mostra o nível de quem conectou; confira antes de propor essas ações.
 - 400 ou 422 com `details`: campo inválido; corrija pelo detalhe e tente de novo.
 - 402 `insufficient_credits`: sem saldo de vídeo.
 - 409: conflito de estado (layout ou catálogo em uso, relatório ainda gerando, projeto alterado). Leia o
   estado atual antes de repetir.
-- 503 `SERVICE_UNAVAILABLE`: instabilidade passageira. Leitura: tente de novo em alguns
+- 503: instabilidade passageira. Leitura: tente de novo em alguns
   segundos. POST: repita com a mesma `idempotency_key`; se a resposta voltar repetida
   (`Idempotent-Replayed`), leia pelo GET se a operação foi feita e, só se não foi, tente com uma
   chave nova. PUT, PATCH e DELETE: leia o estado antes de repetir.

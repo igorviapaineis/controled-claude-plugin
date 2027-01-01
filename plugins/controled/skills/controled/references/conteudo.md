@@ -10,7 +10,7 @@ sequência montada (anunciantes e inserções institucionais) da tela.
 
 ## Anunciantes e contratos
 
-- `GET /clientes?q=<nome>` acha o anunciante; `GET /clientes/{id}` traz os contratos.
+- `GET /clientes` com o nome em `q` acha o anunciante; `GET /clientes/{id}` traz os contratos.
 - `GET /contratos` filtra por `cliente_id` ou `tela_ref` (tela_code ou uuid): é o caminho para
   "em quais telas a farmácia está".
 - Novo anunciante: `POST /clientes`. Contrato: `POST /contratos` com `cliente_id`, `tela_id`,
@@ -51,8 +51,8 @@ Campanha = programação de um anunciante. Corpo do `POST /campanhas`:
 
 - `weekdays`: 0 = domingo até 6 = sábado. Com `all_day: false`, informe `start_time` e
   `end_time` (`HH:MM`).
-- As telas precisam ter contrato com o anunciante, e as mídias precisam ser dele (`GET
-  /midias?cliente_id=`). Leia os dois antes de montar.
+- As telas precisam ter contrato com o anunciante, e as mídias precisam ser dele (`GET /midias`
+  com `cliente_id`). Leia os dois antes de montar.
 - `item_midia_ids` aceita também itens de layout e widget (seção abaixo). Na leitura, cada item da faixa traz `tipo` e `layout_id`.
 - A resposta de criar e substituir traz `avisos`: telas que não vão mostrar o que foi salvo. A gravação foi feita; conte ao usuário.
 - `PUT /campanhas/{id}` substitui todas as faixas (o anunciante não muda): leia a campanha,
@@ -155,7 +155,7 @@ ofertas vigentes na tela e as tira sozinho quando vencem.
    extras e as casas decimais; mande `campos` só para trocar os do ramo (`[]` = nenhum).
    403 `catalog_terms_required`: uma pessoa precisa aceitar o termo do catálogo ao conectar o
    assistente. Passe a mensagem ao usuário; tentar de novo não resolve.
-3. `POST /catalogos/{id}/produtos/importar` com `itens`. Mande antes com `?simular=1` e mostre o
+3. `POST /catalogos/{id}/produtos/importar` com `itens`. Mande antes com `simular: 1` nos params e mostre o
    resumo. Produto que não vier continua no catálogo; `ativo: false` desativa.
 4. Ofertas: `POST /catalogos/{id}/ofertas/importar` **troca a lista vigente inteira**, e a oferta
    que não vier deixa de valer. Para uma só, `POST /catalogos/{id}/ofertas`; para mudar ou

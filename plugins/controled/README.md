@@ -18,7 +18,7 @@ O plugin junta duas peças:
 1. Conecte o conector do Controled pela aba de conectores do plugin.
 2. Entre com a sua conta do Controled. A conexão exige ser membro ativo do painel de uma
    organização ativa, com autenticação em dois fatores, e o interruptor "Conectores de IA" ligado em
-   Perfil, no painel do Controled; ligar o interruptor é de um administrador com cargo de nível
+   Perfil, no painel do Controled; ligar o interruptor é de um administrador de nível
    50 ou mais.
 3. Peça em português, do jeito que falaria com alguém da equipe. Exemplos:
    - "quais telas estão offline agora?"
@@ -36,7 +36,7 @@ O plugin não guarda nada e não chama nenhum serviço além do Controled. Quand
 Claude chama o servidor do Controled em `https://controled.com.br/api/mcp`, autenticado pela sua
 conta (OAuth), e envia os dados da ação pedida: ids de telas e anunciantes, campos de cadastro,
 textos de campanhas e layouts e, quando for o caso, endereços de e-mail. O servidor devolve só os
-dados da sua organização que o seu cargo permite ver e registra os acessos e as alterações na
+dados da sua organização que o seu nível de acesso permite ver e registra os acessos e as alterações na
 auditoria do Controled.
 
 Algumas ações fazem o próprio Controled agir fora da conversa: o relatório mensal agendado e os

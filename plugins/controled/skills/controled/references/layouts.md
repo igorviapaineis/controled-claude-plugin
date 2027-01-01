@@ -149,7 +149,7 @@ entre 4 e 7, corpo entre 2,5 e 4.
 
 Para um visual que os elementos prontos não alcançam (gradientes, SVG, tipografia livre,
 animação em CSS), crie o layout em HTML+CSS. Não há JavaScript: o que muda na tela vem dos
-marcadores `{{...}}`, que o player troca pelos dados reais.
+marcadores (o nome do dado entre chaves duplas), que o player troca pelos dados reais.
 
 1. `POST /layouts` com `"mode": "html"`. Ele nasce com um modelo inicial que já funciona.
 2. Leia `GET /layouts/html-referencia`: marcadores, elementos e atributos aceitos, CSS
@@ -162,27 +162,12 @@ marcadores `{{...}}`, que o player troca pelos dados reais.
 
 Regras que mais derrubam o HTML:
 - Desenhe em px contra `canvas_width` × `canvas_height`; a tela estica para o tamanho real.
-- Marcador de texto fica dentro do texto (`<h1>{{feed[0].title}}</h1>`). Marcador de imagem é
-  o `src` inteiro de um `<img>` (`<img src="{{feed[0].image[0]}}">`). Em atributo ou em CSS, é
-  recusado.
-- Sem `<script>`, `on*`, `<a>`, `<iframe>`, `<link>`, `@import`, `@font-face` ou `url()` externo;
-  no CSS, `url()` só para `#id` do próprio SVG.
-- Imagem da biblioteca: `{{media["<uuid>"]}}`. Reserva quando a foto falta:
-  `{{feed[0].image || media["<uuid>"]}}`.
-- Fontes: só as da referência (`font-family: "Bebas Neue", sans-serif`).
+- Marcador de texto fica dentro do texto de um elemento. Marcador de imagem é o `src` inteiro de uma
+  imagem. Em outro atributo ou em CSS, é recusado.
+- Sem código em JavaScript, atributo de evento, link, página embutida, importação de CSS ou fonte de fora;
+  no CSS, endereço só para um `id` do próprio SVG.
+- Imagem da biblioteca e imagem de reserva, para quando a foto falta, têm marcador próprio: a referência
+  mostra como escrever.
+- Fontes: só as da referência.
 
-Exemplo curto (1920×1080):
-
-```html
-<style>
-.tela { position: absolute; inset: 0; background: #0b1d3a; color: #fff; font-family: "Inter", sans-serif; }
-.foto { position: absolute; right: 0; top: 0; width: 1040px; height: 1080px; object-fit: cover; }
-.titulo { position: absolute; left: 80px; top: 120px; width: 760px; font-family: "Bebas Neue", sans-serif; font-size: 104px; line-height: 0.95; }
-.hora { position: absolute; left: 80px; bottom: 72px; font-size: 48px; font-weight: 700; }
-</style>
-<div class="tela">
-  <img class="foto" src="{{feed[0].image[0]}}" alt="">
-  <h1 class="titulo">{{feed[0].title}}</h1>
-  <div class="hora">{{clock.time}} · {{weather.temperature}}</div>
-</div>
-```
+Para começar, adapte o `example` da referência em vez de escrever do zero: ele já passa na validação.

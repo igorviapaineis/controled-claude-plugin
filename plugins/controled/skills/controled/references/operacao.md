@@ -27,7 +27,7 @@
 - `POST /telas` cria; `DELETE /telas/{id}` exclui tela sem contratos. Vincular o player:
   `POST /telas/pareamentos` com o código do QR que o player mostra.
 - Serial de ativação: `POST /telas/{id}/serial` (risco) mostra o serial de uma tela sem player. Só funciona para quem
-  conectou o assistente e marcou essa permissão, com cargo 30 ou mais; chave de API não lê. O serial é uma credencial e fica no
+  conectou o assistente e marcou essa permissão, com nível 30 ou mais; chave de API não lê. O serial é uma credencial e fica no
   histórico da conversa: mostre só a quem pediu e não repita em resumos. Numa tela que já tem player, o serial só volta a valer depois que alguém apaga o Hardware ID dela no painel.
 
 ## Tela parada ou com problema
@@ -62,15 +62,15 @@ de uma pessoa.
 
 ## Exibições e relatórios
 
-- `GET /relatorios/exibicoes?mes=AAAA-MM`: total do mês, do atual até 12 meses atrás, com os mesmos
-  números de "Exibições por tela" do painel. Comece por `agrupar=tela` ou `agrupar=anunciante`;
-  `agrupar=dia` abre por dia e pede uma `tela` ou um `cliente_id`. `total_exibicoes` é o do filtro
+- `GET /relatorios/exibicoes` com `mes` (`AAAA-MM`): total do mês, do atual até 12 meses atrás, com os mesmos
+  números de "Exibições por tela" do painel. Comece por `agrupar: tela` ou `agrupar: anunciante`;
+  `agrupar: dia` abre por dia e pede uma `tela` ou um `cliente_id`. `total_exibicoes` é o do filtro
   inteiro, mesmo com várias páginas. Não conta a programação institucional. `sem_historico` quer
   dizer que não há registro daquele mês, não que nada passou.
 - `GET /telas/{id}/exibicoes` com `desde` e `ate` (data e hora ISO, ex.
   `2026-11-20T00:00:00-03:00`): exibições recentes de uma tela, janela de até 31 dias e só dentro
   da retenção do log bruto. Para "quantas vezes o anúncio X passou ontem": ache as telas do
-  anunciante (`GET /contratos?cliente_id=`) e a mídia pedida (`GET /midias?cliente_id=`), e conte
+  anunciante (`GET /contratos` com `cliente_id`) e a mídia pedida (`GET /midias` com `cliente_id`), e conte
   pela mídia (`midia_id`), não pelo anunciante, que pode ter várias. Para um número oficial, use
   o relatório `by_media`. Tela offline no período pode ter exibido sem conexão e mandar os
   registros quando voltar: sem registro da mídia, diga "nenhuma exibição registrada até agora",
@@ -82,7 +82,7 @@ de uma pessoa.
   minutos; vencido, peça outro). `failed` não é refeito sozinho: avise e, se o usuário quiser,
   peça um relatório novo.
 - Relatório mensal automático por e-mail: `GET`/`PUT /relatorios/agendamentos/{id}`, com o uuid
-  do anunciante em `params.id`. Ligar exige ao menos um e-mail em `recipient_emails` e respeita a
+  do anunciante no campo `id` de `params`. Ligar exige ao menos um e-mail em `recipient_emails` e respeita a
   cota de automações da organização (422); desligar sempre funciona. O relatório sai todo mês
   para esses e-mails: confirme os endereços que o usuário não disse antes de ligar.
 
@@ -91,18 +91,18 @@ de uma pessoa.
 - `GET /telas/{id}/contagens` (com `desde`): contagem de pessoas e veículos pela câmera, em
   blocos de 15 minutos. Bloco sem medição não é zero.
 - `GET`/`PUT /telas/{id}/validacao-contagem`: validação manual da contagem; registrar (`PUT`)
-  exige cargo 50+, ler não.
+  exige nível 50+, ler não.
 - `GET`/`POST /audiencia/fatores`: fator de ocupação por classe usado nos relatórios de
   audiência. Nova versão vale de hoje em diante (retroativa dá 422), uma por classe por dia
-  (409), cargo 50+.
+  (409), nível 50+.
 - `POST /telas/{id}/contagens` é o envio do app da câmera; não é uma ação para o chat.
 
 ## Equipe e acesso do anunciante
 
-- `GET /eu`: quem está conectado, organização, cargo e escopos. Útil quando algo dá 403.
+- `GET /eu`: quem está conectado, organização, papel com o nível e escopos. Útil quando algo dá 403.
 - Administradores: `GET /equipe`, `GET /equipe/cargos`, `POST /equipe` (convite),
-  `PATCH /equipe/{id}` (cargo), `DELETE /equipe/{id}`, `POST /equipe/{id}/reenviar-convite`.
-  Ninguém atribui cargo acima do próprio.
+  `PATCH /equipe/{id}` (papel), `DELETE /equipe/{id}`, `POST /equipe/{id}/reenviar-convite`.
+  Ninguém atribui um papel de nível acima do próprio.
 - Painel do anunciante: `POST`/`PATCH /clientes/{id}/acesso` (cria o acesso ou troca o e-mail),
   `GET`/`POST /clientes/{id}/membros`, `DELETE /clientes/{id}/membros/{membro}`,
   `POST /clientes/{id}/membros/{membro}/reenviar-convite`. Convites mandam e-mail: confirme o
